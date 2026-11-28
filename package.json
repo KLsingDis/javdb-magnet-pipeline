@@ -1,0 +1,16 @@
+{
+  "name": "javdb-magnet-pipeline",
+  "version": "0.1.0",
+  "description": "从 javdb 片单/番号批量抓取磁力链接，自动跳过本机已有资源，输出可粘贴进迅雷的清单",
+  "type": "module",
+  "scripts": {
+    "start": "node --experimental-sqlite src/index.ts",
+    "list": "node --experimental-sqlite src/index.ts list",
+    "codes": "node --experimental-sqlite src/index.ts codes",
+    "check": "node --experimental-sqlite src/index.ts check"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "license": "MIT"
+}
