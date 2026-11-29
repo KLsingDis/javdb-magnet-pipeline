@@ -1,7 +1,6 @@
 // 本机已有资源去重：迅雷 TaskDb + 本地媒体目录。
-import { copyFileSync, existsSync, readdirSync } from "node:fs";
-import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { existsSync, readdirSync } from "node:fs";
+import { withTempSqlite } from "./browsers/sqlite-utils.ts";
 
 const DEFAULT_THUNDER = "E:\\Thunder\\profiles\\TaskDb.dat";
 const DEFAULT_DIRS = [
@@ -12,29 +11,48 @@ const DEFAULT_DIRS = [
   "I:\\迅雷下载",
 ];
 
-function normalize(s: string) {
-  return s.replace(/[^0-9a-zA-Z]/g, "").toUpperCase();
+const FC2_RE = /FC2[-_ ]?(?:PPV[-_ ]?)?(\d{5,8})/i;
+const STD_CODE_RE = /\b([A-Z]{2,8})[-_ ]?(\d{2,6})\b/i;
+
+/**
+ * 从文件名或标题中提取标准化的番号集合（同时兼容纯数字 FC2 编号与常规番号）。
+ */
+export function extractCodes(text: string): string[] {
+  const found = new Set<string>();
+  const fc2 = text.match(FC2_RE);
+  if (fc2) {
+    found.add(fc2[1]);
+    found.add(`FC2-${fc2[1]}`);
+  }
+  const std = text.match(STD_CODE_RE);
+  if (std && std[1].toUpperCase() !== "FC2") {
+    found.add(`${std[1].toUpperCase()}-${std[2]}`);
+  }
+  return [...found];
+}
+
+export function normalizeCodeInput(raw: string): string {
+  const trimmed = raw.trim();
+  if (/^\d{5,8}$/.test(trimmed)) return trimmed;
+  const fc2 = trimmed.match(FC2_RE);
+  if (fc2) return fc2[1];
+  const std = trimmed.match(STD_CODE_RE);
+  if (std) return `${std[1].toUpperCase()}-${std[2]}`;
+  return trimmed.toUpperCase();
 }
 
 export function thunderHashes(): Set<string> {
   const dbPath = process.env.THUNDER_DB ?? DEFAULT_THUNDER;
   const hashes = new Set<string>();
   if (!existsSync(dbPath)) return hashes;
-  const tmp = join(process.env.TEMP ?? "/tmp", `thunder-${Date.now()}.sqlite`);
-  copyFileSync(dbPath, tmp);
-  for (const suf of ["-wal", "-shm"]) {
-    try {
-      copyFileSync(dbPath + suf, tmp + suf);
-    } catch {}
-  }
-  const db = new DatabaseSync(tmp);
-  const rows = db.prepare("SELECT InfoId FROM BtTask").all() as { InfoId: Buffer | string }[];
-  db.close();
-  for (const r of rows) {
-    const h = typeof r.InfoId === "string" ? r.InfoId.toLowerCase() : r.InfoId?.toString("hex");
-    if (h && /^[0-9a-f]{40}$/.test(h)) hashes.add(h);
-  }
-  return hashes;
+  return withTempSqlite(dbPath, "thunder-hash", (db) => {
+    const rows = db.prepare("SELECT InfoId FROM BtTask").all() as { InfoId: Buffer | string }[];
+    for (const r of rows) {
+      const h = typeof r.InfoId === "string" ? r.InfoId.toLowerCase() : r.InfoId?.toString("hex");
+      if (h && /^[0-9a-f]{40}$/.test(h)) hashes.add(h);
+    }
+    return hashes;
+  });
 }
 
 export function localCodes(): Set<string> {
@@ -44,28 +62,21 @@ export function localCodes(): Set<string> {
     if (!existsSync(d)) continue;
     try {
       for (const name of readdirSync(d)) {
-        const m = name.match(/FC2[-_ ]?(?:PPV[-_ ]?)?(\d{5,8})/i);
-        if (m) codes.add(m[1]);
+        for (const c of extractCodes(name)) codes.add(c);
       }
-    } catch {}
+    } catch {
+      // ignore
+    }
   }
   // 也把迅雷任务名加进来
   const dbPath = process.env.THUNDER_DB ?? DEFAULT_THUNDER;
   if (existsSync(dbPath)) {
-    const tmp = join(process.env.TEMP ?? "/tmp", `thunder-names-${Date.now()}.sqlite`);
-    copyFileSync(dbPath, tmp);
-    for (const suf of ["-wal", "-shm"]) {
-      try {
-        copyFileSync(dbPath + suf, tmp + suf);
-      } catch {}
-    }
-    const db = new DatabaseSync(tmp);
-    const rows = db.prepare("SELECT Name FROM TaskBase").all() as { Name: string }[];
-    db.close();
-    for (const r of rows) {
-      const m = (r.Name ?? "").match(/FC2[-_ ]?(?:PPV[-_ ]?)?(\d{5,8})/i);
-      if (m) codes.add(m[1]);
-    }
+    withTempSqlite(dbPath, "thunder-names", (db) => {
+      const rows = db.prepare("SELECT Name FROM TaskBase").all() as { Name: string }[];
+      for (const r of rows) {
+        for (const c of extractCodes(r.Name ?? "")) codes.add(c);
+      }
+    });
   }
   return codes;
 }

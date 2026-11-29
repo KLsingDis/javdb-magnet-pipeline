@@ -1,13 +1,18 @@
 {
   "name": "javdb-magnet-pipeline",
-  "version": "0.1.0",
-  "description": "从 javdb 片单/番号批量抓取磁力链接，自动跳过本机已有资源，输出可粘贴进迅雷的清单",
+  "version": "0.2.0",
+  "description": "多网站、多浏览器、多 Agent 磁力链接采集流水线，自动跳过本机已有资源，输出可粘贴进迅雷的清单与 MCP 工具服务",
   "type": "module",
   "scripts": {
     "start": "node --experimental-sqlite src/index.ts",
     "list": "node --experimental-sqlite src/index.ts list",
     "codes": "node --experimental-sqlite src/index.ts codes",
-    "check": "node --experimental-sqlite src/index.ts check"
+    "check": "node --experimental-sqlite src/index.ts check",
+    "sites": "node --experimental-sqlite src/index.ts sites",
+    "browsers": "node --experimental-sqlite src/index.ts browsers",
+    "downloaders": "node --experimental-sqlite src/index.ts downloaders",
+    "mcp": "node --experimental-sqlite src/index.ts mcp",
+    "test": "node --experimental-sqlite --test tests/*.test.ts"
   },
   "engines": {
     "node": ">=22.5.0"
