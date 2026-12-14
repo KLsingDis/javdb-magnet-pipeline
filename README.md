@@ -122,3 +122,15 @@ npm test
 ## License
 
 [MIT](./LICENSE)
+
+### 过 Cloudflare（需要人工点一次）
+
+被 Cloudflare 挡住的站点（missav / jable / supjav / fd2ppv 等）用下面这条：开一个**可见**的 Chrome，卡在验证时你在窗口里点一下复选框，之后同一会话里连续抓多页。
+
+```bash
+node scripts/cf-crawl.mjs ./out "https://missav.ws/search/FC2-PPV-1616189" "https://missav.ws/search/4642343"
+```
+
+- 每页 HTML 存成 `out/page-N.html`
+- 实测：`curl_cffi` / `nodriver` / `patchright` / 自动点 Turnstile **都过不了** missav；headless Chrome 一定被挡
+- **cf_clearance 不能搬到 curl_cffi**：换任何 impersonate + 相同 UA 仍 403（站点校验 TLS 指纹），所以只能留在浏览器会话里用
