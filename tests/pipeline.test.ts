@@ -14,6 +14,7 @@ import { pickBestMagnet, resolveSiteForUrl, resolveSites } from "../src/sites/in
 import { parseJavbusAjaxParams, parseJavbusListHtml, parseJavbusMagnetRows } from "../src/sites/javbus.ts";
 import { parseJavdbListHtml, parseJavdbMagnetsHtml } from "../src/sites/javdb.ts";
 import { parseNyaaRows } from "../src/sites/sukebei.ts";
+import { parseBitsearchRows, unescapeHtml } from "../src/sites/bitsearch.ts";
 
 test("番号提取与归一化同时支持 FC2 与标准番号", () => {
   assert.deepEqual(extractCodes("FC2-PPV-4866747 [中文字幕].mp4"), ["4866747", "FC2-4866747"]);
@@ -226,4 +227,26 @@ test("自动化下载器推送：Motrix / Aria2 / qBittorrent / Transmission", a
   assert.equal(trCalls, 2);
   assert.equal(trRes.succeeded, 1);
   assert.equal(trRes.results[0].taskId, "7");
+});
+
+test("bitsearch 结果页：还原 HTML 实体并取出磁链/大小/做种数", () => {
+  // 磁链里的 = 和 & 被写成 &#x3D; / &amp;，不还原就会解析出坏 URL
+  const html = `
+    <div class="torrent-result">
+      <a href="/torrent/602ee45d027d568998a48abe">FC2-PPV-1616189 中文字幕</a>
+      <div class="torrent-result-meta"><i class="fas fa-download"></i> <span>6.47 GB</span></div>
+      <span data-swarm-field="seeders">30</span>
+      <a href="/download/torrent/D644B2ADA4DF59CE8D7AF3731B3071603C104C65?title=FC2-PPV-1616189">Torrent</a>
+      <a href="magnet:?xt&#x3D;urn:btih:D644B2ADA4DF59CE8D7AF3731B3071603C104C65&amp;dn&#x3D;FC2-PPV-1616189">Magnet</a>
+    </div>`;
+  assert.equal(unescapeHtml("a&#x3D;b&amp;c"), "a=b&c");
+  const rows = parseBitsearchRows(html, "https://bitsearch.to", "bitsearch");
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].code, "1616189");
+  assert.equal(rows[0].magnets?.length, 1);
+  const m = rows[0].magnets![0];
+  assert.equal(m.infohash, "d644b2ada4df59ce8d7af3731b3071603c104c65");
+  assert.equal(m.size, "6.47 GB");
+  assert.equal(m.seeders, 30);
+  assert.ok(m.magnet.includes("&dn="), "磁链里的 &amp; 应已还原");
 });

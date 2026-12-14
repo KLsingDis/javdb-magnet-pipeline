@@ -17,7 +17,7 @@
 | 特性 | 说明 |
 | --- | --- |
 | **零运行时依赖** | 基于 Node.js ≥ 22.5 原生 `node:sqlite` 与 Type Stripping，克隆即用，**无需 `npm install`** |
-| **多网站 + 自动回退** | 支持 `javdb`、`javbus`、`sukebei`、`nyaa`，`codes` 模式支持 `--site javdb,sukebei` / `all` 跨站点回退 |
+| **多网站 + 自动回退** | 支持 `javdb`、`javbus`、`sukebei`、`nyaa`、`bitsearch`，`codes` 模式支持 `--site javdb,sukebei` / `all` 跨站点回退 |
 | **多浏览器读取 Cookie** | 自动探测 `firefox`、`librewolf`、`edge`、`chrome`、`brave`、`opera`，也支持 `cookies.txt` / JSON |
 | **多 Agent 并发 + MCP** | `--agents <n>` 按域名独立限速并发；内置零依赖 stdio MCP Server（`npm run mcp`）与 `--json` 输出 |
 | **真自动化下载推送** | 一条命令直接推送至 **Motrix**、**Aria2**、**qBittorrent**、**Transmission**，同时保留迅雷 `txt`/`csv` 输出 |
@@ -30,6 +30,7 @@
 - `javdb`（`javdb.com` 及镜像站）：片单翻页抓取、番号搜索、详情页磁链提取。
 - `javbus`（`javbus.com` 及镜像站）：列表翻页、搜索与 AJAX 磁链接口解析。
 - `sukebei`（`sukebei.nyaa.si`）& `nyaa`（`nyaa.si`）：搜索/列表直接提取磁链、体积、做种数与字幕标识。
+- `bitsearch`（`bitsearch.to` / `solidtorrents.to`）：通用 BT 索引，按番号查能补上 javdb 与 sukebei 都缺的片子；结果页里的磁链是 HTML 实体转义的，解析前要先还原 `&#x3D;`／`&amp;`。
 - 支持同时识别 `FC2-xxx` 与标准番号（如 `SSIS-001`）。
 
 ### 2. 多浏览器 Cookie（`src/browsers/`）

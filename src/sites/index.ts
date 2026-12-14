@@ -1,3 +1,4 @@
+import { bitsearchSite } from "./bitsearch.ts";
 import { javbusSite } from "./javbus.ts";
 import { javdbSite } from "./javdb.ts";
 import { nyaaSite, sukebeiSite } from "./sukebei.ts";
@@ -6,7 +7,7 @@ import type { SiteAdapter } from "./types.ts";
 export type { MagnetCandidate, SiteAdapter, SiteContext, VideoItem } from "./types.ts";
 export { pickBestMagnet, extractInfohash, parseSizeToMb } from "./http.ts";
 
-const SITES: SiteAdapter[] = [javdbSite, javbusSite, sukebeiSite, nyaaSite];
+const SITES: SiteAdapter[] = [javdbSite, javbusSite, sukebeiSite, nyaaSite, bitsearchSite];
 
 export function listSites(): SiteAdapter[] {
   return [...SITES];

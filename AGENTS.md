@@ -18,7 +18,7 @@
 ```
 
 可用 MCP Tools：
-- `list_sites`: 列出支持的站点适配器（`javdb`, `javbus`, `sukebei`, `nyaa`）
+- `list_sites`: 列出支持的站点适配器（`javdb`, `javbus`, `sukebei`, `nyaa`, `bitsearch`）
 - `list_browsers`: 探测本机浏览器 Cookie 库（`firefox`, `librewolf`, `edge`, `chrome`, `brave`, `opera`）
 - `list_downloaders`: 列出支持的自动化下载器（`motrix`, `aria2`, `qbittorrent`, `transmission`）
 - `push_to_downloader`: 将磁力链接批量推送到指定自动化下载器
